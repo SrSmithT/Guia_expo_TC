@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guía de Estudio — Coloreo de Grafos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===================== DESIGN TOKENS ===================== */
+:root, [data-theme="dark"] {
+  --color-bg: #0d1117;
+  --color-surface: #161b22;
+  --color-surface-2: #1c2128;
+  --color-surface-offset: #21262d;
+  --color-border: #30363d;
+  --color-text: #e6edf3;
+  --color-text-muted: #8b949e;
+  --color-text-faint: #484f58;
+  --color-primary: #58a6ff;
+  --color-primary-hover: #1f6feb;
+  --color-green: #3fb950;
+  --color-yellow: #d29922;
+  --color-orange: #f0883e;
+  --color-red: #f85149;
+  --color-purple: #bc8cff;
+  --color-cyan: #39d353;
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --font-code: 'JetBrains Mono', 'Courier New', monospace;
+  --font-body: 'Inter', sans-serif;
+}
+[data-theme="light"] {
+  --color-bg: #f6f8fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0f3f6;
+  --color-surface-offset: #eaeef2;
+  --color-border: #d0d7de;
+  --color-text: #1f2328;
+  --color-text-muted: #57606a;
+  --color-text-faint: #8c959f;
+  --color-primary: #0969da;
+  --color-primary-hover: #0550ae;
+  --color-green: #1a7f37;
+  --color-yellow: #9a6700;
+  --color-orange: #bc4c00;
+  --color-red: #cf222e;
+  --color-purple: #8250df;
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+body {
+  font-family: var(--font-body);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.7;
+  font-size: 1rem;
+}
+
+/* ===================== LAYOUT ===================== */
+.app-header {
+  position: sticky; top: 0; z-index: 100;
+  background: color-mix(in oklab, var(--color-bg) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border);
+  padding: 0.75rem 1.5rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+}
+.header-left { display: flex; align-items: center; gap: 0.75rem; }
+.logo-svg { flex-shrink: 0; }
+.header-title { font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
+.header-subtitle { font-size: 0.75rem; color: var(--color-text-muted); margin-top: 0.1rem; }
+.header-controls { display: flex; align-items: center; gap: 0.5rem; }
+
+.layout { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 57px); }
+
+/* Sidebar */
+.sidebar {
+  position: sticky; top: 57px; height: calc(100vh - 57px);
+  overflow-y: auto; padding: 1.5rem 1rem;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
+  scrollbar-width: thin; scrollbar-color: var(--color-border) transparent;
+}
+.sidebar-section-label {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--color-text-faint);
+  padding: 0.25rem 0.5rem; margin-bottom: 0.25rem; margin-top: 1rem;
+}
+.sidebar-section-label:first-child { margin-top: 0; }
+.nav-item {
+  display: block; padding: 0.45rem 0.75rem; border-radius: var(--radius-sm);
+  font-size: 0.85rem; color: var(--color-text-muted); text-decoration: none;
+  transition: background 0.15s, color 0.15s; cursor: pointer;
+  border: none; background: none; width: 100%; text-align: left;
+}
+.nav-item:hover { background: var(--color-surface-offset); color: var(--color-text); }
+.nav-item.active { background: color-mix(in oklab, var(--color-primary) 15%, transparent); color: var(--color-primary); font-weight: 500; }
+.nav-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%;
+  font-size: 0.65rem; font-weight: 700; margin-right: 0.4rem;
+  background: var(--color-surface-offset); color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+.nav-item.active .nav-badge { background: var(--color-primary); color: #fff; }
+
+/* Main */
+.main { padding: 2.5rem; max-width: 900px; }
+.progress-bar-wrap { height: 4px; background: var(--color-border); border-radius: 2px; margin-bottom: 2.5rem; overflow: hidden; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--color-green), var(--color-primary)); border-radius: 2px; transition: width 0.4s ease; width: 0%; }
+
+/* ===================== SECTION HEADERS ===================== */
+.section { margin-bottom: 3rem; }
+.section-header {
+  display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;
+  padding-bottom: 0.75rem; border-bottom: 2px solid var(--color-border);
+}
+.section-num {
+  display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 50%;
+  font-family: var(--font-code); font-size: 0.9rem; font-weight: 700;
+  flex-shrink: 0;
+}
+.section-num.blue { background: color-mix(in oklab, var(--color-primary) 20%, transparent); color: var(--color-primary); }
+.section-num.green { background: color-mix(in oklab, var(--color-green) 20%, transparent); color: var(--color-green); }
+.section-num.yellow { background: color-mix(in oklab, var(--color-yellow) 20%, transparent); color: var(--color-yellow); }
+.section-num.purple { background: color-mix(in oklab, var(--color-purple) 20%, transparent); color: var(--color-purple); }
+.section-num.orange { background: color-mix(in oklab, var(--color-orange) 20%, transparent); color: var(--color-orange); }
+.section-num.red { background: color-mix(in oklab, var(--color-red) 20%, transparent); color: var(--color-red); }
+.section-num.cyan { background: color-mix(in oklab, var(--color-cyan) 20%, transparent); color: var(--color-cyan); }
+.section-header h2 { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; }
+
+/* ===================== QA CARDS ===================== */
+.qa-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 1rem;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.qa-card:hover { border-color: color-mix(in oklab, var(--color-primary) 40%, var(--color-border)); }
+.qa-card.answered { border-left: 3px solid var(--color-green); }
+.qa-card.extra { border-left: 3px solid var(--color-purple); }
+
+.qa-toggle {
+  width: 100%; padding: 1rem 1.25rem;
+  display: flex; align-items: flex-start; gap: 0.875rem;
+  background: none; border: none; cursor: pointer; text-align: left;
+  color: var(--color-text); font-family: var(--font-body);
+}
+.qa-toggle:hover { background: var(--color-surface-offset); }
+.qa-q-label {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; padding: 0.2rem 0.5rem; border-radius: 0.25rem;
+  flex-shrink: 0; margin-top: 0.1rem;
+}
+.qa-q-label.tarea { background: color-mix(in oklab, var(--color-yellow) 20%, transparent); color: var(--color-yellow); }
+.qa-q-label.extra { background: color-mix(in oklab, var(--color-purple) 20%, transparent); color: var(--color-purple); }
+.qa-q-text { font-size: 0.95rem; font-weight: 500; flex: 1; line-height: 1.5; }
+.qa-chevron { margin-left: auto; flex-shrink: 0; color: var(--color-text-muted); transition: transform 0.3s ease; margin-top: 0.15rem; }
+.qa-card.open .qa-chevron { transform: rotate(180deg); }
+
+.qa-body {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.16,1,0.3,1), opacity 0.3s ease;
+  opacity: 0;
+}
+.qa-card.open .qa-body { max-height: 2000px; opacity: 1; }
+.qa-inner {
+  padding: 0 1.25rem 1.25rem 1.25rem;
+  border-top: 1px solid var(--color-border);
+  padding-top: 1rem;
+}
+
+/* ===================== CONTENT ELEMENTS ===================== */
+.answer-text { color: var(--color-text); line-height: 1.75; margin-bottom: 0.75rem; font-size: 0.95rem; }
+.answer-text:last-child { margin-bottom: 0; }
+.answer-text strong { color: var(--color-text); font-weight: 600; }
+.answer-text em { color: var(--color-primary); font-style: normal; font-weight: 500; }
+
+.formula-block {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  margin: 0.75rem 0;
+  font-family: var(--font-code);
+  font-size: 0.88rem;
+  color: var(--color-text);
+  overflow-x: auto;
+  line-height: 1.8;
+}
+.formula-block .kw { color: var(--color-purple); font-weight: 600; }
+.formula-block .num { color: var(--color-orange); }
+.formula-block .com { color: var(--color-text-muted); font-style: italic; }
+.formula-block .var { color: var(--color-cyan); }
+.formula-block .op { color: var(--color-yellow); }
+.formula-block .sym { color: var(--color-primary); }
+
+.code-block {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  margin: 0.75rem 0;
+  font-family: var(--font-code);
+  font-size: 0.83rem;
+  line-height: 1.7;
+  overflow-x: auto;
+}
+.code-block .line-num { color: var(--color-text-faint); user-select: none; margin-right: 1rem; display: inline-block; width: 1.5rem; text-align: right; }
+.code-block .kw { color: var(--color-red); font-weight: 600; }
+.code-block .fn { color: var(--color-primary); }
+.code-block .var { color: var(--color-cyan); }
+.code-block .num { color: var(--color-orange); }
+.code-block .com { color: var(--color-text-muted); font-style: italic; }
+.code-block .str { color: var(--color-green); }
+
+.invariant-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin: 0.75rem 0; }
+.invariant-card {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.875rem 1rem;
+}
+.inv-label {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; margin-bottom: 0.35rem; font-family: var(--font-code);
+}
+.inv-label.i0 { color: var(--color-cyan); }
+.inv-label.i1 { color: var(--color-primary); }
+.inv-label.i2 { color: var(--color-green); }
+.inv-label.i3 { color: var(--color-yellow); }
+.inv-text { font-size: 0.85rem; color: var(--color-text-muted); line-height: 1.6; }
+.inv-formula { font-family: var(--font-code); font-size: 0.82rem; color: var(--color-text); margin-top: 0.35rem; }
+
+.hoare-triple {
+  display: grid; grid-template-columns: 1fr auto 1fr auto 1fr;
+  align-items: center; gap: 0; margin: 0.75rem 0;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.hoare-part { padding: 0.875rem 1rem; text-align: center; }
+.hoare-part.pre { border-right: 1px solid var(--color-border); }
+.hoare-part.post { border-left: 1px solid var(--color-border); }
+.hoare-part.code { background: var(--color-bg); font-family: var(--font-code); font-size: 0.82rem; }
+.hoare-arrow { padding: 0 0.5rem; color: var(--color-text-faint); font-size: 1.2rem; }
+.hoare-label { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-faint); margin-bottom: 0.3rem; }
+.hoare-val { font-family: var(--font-code); font-size: 0.82rem; color: var(--color-text); }
+
+.step-list { list-style: none; margin: 0.5rem 0; }
+.step-list li {
+  display: flex; align-items: flex-start; gap: 0.75rem;
+  padding: 0.5rem 0; border-bottom: 1px solid var(--color-border);
+  font-size: 0.9rem; line-height: 1.6;
+}
+.step-list li:last-child { border-bottom: none; }
+.step-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; font-weight: 700; font-family: var(--font-code);
+  flex-shrink: 0; margin-top: 0.1rem;
+  background: var(--color-surface-offset); color: var(--color-text-muted);
+}
+
+.callout {
+  padding: 0.875rem 1rem; border-radius: var(--radius-md);
+  margin: 0.75rem 0; font-size: 0.88rem; line-height: 1.65;
+  display: flex; gap: 0.75rem; align-items: flex-start;
+}
+.callout-icon { font-size: 1rem; flex-shrink: 0; margin-top: 0.1rem; }
+.callout.tip { background: color-mix(in oklab, var(--color-green) 10%, var(--color-surface-2)); border: 1px solid color-mix(in oklab, var(--color-green) 30%, var(--color-border)); }
+.callout.warn { background: color-mix(in oklab, var(--color-yellow) 10%, var(--color-surface-2)); border: 1px solid color-mix(in oklab, var(--color-yellow) 30%, var(--color-border)); }
+.callout.info { background: color-mix(in oklab, var(--color-primary) 10%, var(--color-surface-2)); border: 1px solid color-mix(in oklab, var(--color-primary) 30%, var(--color-border)); }
+.callout.danger { background: color-mix(in oklab, var(--color-red) 10%, var(--color-surface-2)); border: 1px solid color-mix(in oklab, var(--color-red) 30%, var(--color-border)); }
+
+.graph-svg-wrap { background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1rem; margin: 0.75rem 0; }
+
+.tag-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+.tag {
+  display: inline-block; padding: 0.2rem 0.6rem; border-radius: 1rem;
+  font-size: 0.72rem; font-weight: 600; font-family: var(--font-code);
+}
+.tag.blue { background: color-mix(in oklab, var(--color-primary) 15%, transparent); color: var(--color-primary); }
+.tag.green { background: color-mix(in oklab, var(--color-green) 15%, transparent); color: var(--color-green); }
+.tag.yellow { background: color-mix(in oklab, var(--color-yellow) 15%, transparent); color: var(--color-yellow); }
+.tag.purple { background: color-mix(in oklab, var(--color-purple) 15%, transparent); color: var(--color-purple); }
+.tag.red { background: color-mix(in oklab, var(--color-red) 15%, transparent); color: var(--color-red); }
+
+.table-wrap { overflow-x: auto; margin: 0.75rem 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th { background: var(--color-surface-2); padding: 0.6rem 1rem; text-align: left; font-weight: 600; border: 1px solid var(--color-border); font-size: 0.8rem; letter-spacing: 0.02em; }
+td { padding: 0.6rem 1rem; border: 1px solid var(--color-border); vertical-align: top; line-height: 1.5; }
+tr:nth-child(even) td { background: color-mix(in oklab, var(--color-surface-2) 50%, transparent); }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.45rem 1rem; border-radius: var(--radius-md);
+  font-size: 0.82rem; font-weight: 500; cursor: pointer;
+  border: 1px solid var(--color-border); font-family: var(--font-body);
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  text-decoration: none;
+}
+.btn-ghost { background: transparent; color: var(--color-text-muted); }
+.btn-ghost:hover { background: var(--color-surface-offset); color: var(--color-text); }
+.btn-primary { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
+.btn-primary:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+
+.expand-all-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; align-items: center; }
+.expand-all-row .label { font-size: 0.8rem; color: var(--color-text-muted); margin-right: auto; }
+
+/* Score tracker */
+.score-tracker {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  margin-bottom: 2rem;
+  display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center;
+}
+.score-item { text-align: center; }
+.score-num { font-size: 2rem; font-weight: 700; font-family: var(--font-code); line-height: 1; }
+.score-label { font-size: 0.72rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.2rem; }
+.score-divider { width: 1px; height: 3rem; background: var(--color-border); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--color-border); }
+  .main { padding: 1.5rem 1rem; }
+  .invariant-grid { grid-template-columns: 1fr; }
+  .hoare-triple { grid-template-columns: 1fr; }
+  .hoare-arrow { display: none; }
+  .hoare-part.pre, .hoare-part.post { border: none; border-bottom: 1px solid var(--color-border); }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="header-left">
+    <svg class="logo-svg" width="32" height="32" viewBox="0 0 32 32" fill="none" aria-label="Coloreo de Grafos">
+      <circle cx="16" cy="16" r="15" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.2"/>
+      <circle cx="8" cy="12" r="4.5" fill="#58a6ff" opacity="0.9"/>
+      <circle cx="24" cy="12" r="4.5" fill="#3fb950" opacity="0.9"/>
+      <circle cx="16" cy="24" r="4.5" fill="#d29922" opacity="0.9"/>
+      <line x1="11.5" y1="13.5" x2="20.5" y2="13.5" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.5"/>
+      <line x1="10" y1="15" x2="14.5" y2="21.5" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.5"/>
+      <line x1="22" y1="15" x2="17.5" y2="21.5" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.5"/>
+    </svg>
+    <div>
+      <div class="header-title">Coloreo de Grafos — Verificación Formal</div>
+      <div class="header-subtitle">Grupo 8 · Teoría de la Computación SI1001 · EAFIT</div>
+    </div>
+  </div>
+  <div class="header-controls">
+    <button class="btn btn-ghost" data-theme-toggle aria-label="Cambiar tema">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <nav class="sidebar" aria-label="Navegación">
+    <div class="sidebar-section-label">Preguntas de la Tarea</div>
+    <a href="#q1" class="nav-item" onclick="activateNav(this)"><span class="nav-badge">1</span>Comprensión del Algoritmo</a>
+    <a href="#q2" class="nav-item" onclick="activateNav(this)"><span class="nav-badge">2</span>Invariantes de Bucle</a>
+    <a href="#q3" class="nav-item" onclick="activateNav(this)"><span class="nav-badge">3</span>Terna de Hoare</a>
+    <a href="#q4" class="nav-item" onclick="activateNav(this)"><span class="nav-badge">4</span>Terminación y Complejidad</a>
+    <a href="#q5" class="nav-item" onclick="activateNav(this)"><span class="nav-badge">5</span>Límite Número Cromático</a>
+    <a href="#q6" class="nav-item" onclick="activateNav(this)"><span class="nav-badge">6</span>Reflexión</a>
+    <div class="sidebar-section-label">Preguntas Adicionales</div>
+    <a href="#e1" class="nav-item" onclick="activateNav(this)"><span class="nav-badge" style="background:#3c2a5e;color:#bc8cff">E1</span>Definiciones Clave</a>
+    <a href="#e2" class="nav-item" onclick="activateNav(this)"><span class="nav-badge" style="background:#3c2a5e;color:#bc8cff">E2</span>Análisis del Grafo</a>
+    <a href="#e3" class="nav-item" onclick="activateNav(this)"><span class="nav-badge" style="background:#3c2a5e;color:#bc8cff">E3</span>Casos Extremos</a>
+    <a href="#e4" class="nav-item" onclick="activateNav(this)"><span class="nav-badge" style="background:#3c2a5e;color:#bc8cff">E4</span>Comparación y Límites</a>
+    <div class="sidebar-section-label">Referencia</div>
+    <a href="#pseudocode" class="nav-item" onclick="activateNav(this)">📋 Pseudocódigo Completo</a>
+    <a href="#rubrica" class="nav-item" onclick="activateNav(this)">📊 Rúbrica de Evaluación</a>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- PROGRESS -->
+    <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+    <!-- SCORE TRACKER -->
+    <div class="score-tracker">
+      <div class="score-item">
+        <div class="score-num" id="openCount" style="color:var(--color-primary)">0</div>
+        <div class="score-label">Abiertas</div>
+      </div>
+      <div class="score-divider"></div>
+      <div class="score-item">
+        <div class="score-num" id="totalCount" style="color:var(--color-text-muted)">0</div>
+        <div class="score-label">Total</div>
+      </div>
+      <div class="score-divider"></div>
+      <div class="score-item">
+        <div class="score-num" style="color:var(--color-yellow)">6</div>
+        <div class="score-label">Tarea</div>
+      </div>
+      <div class="score-divider"></div>
+      <div class="score-item">
+        <div class="score-num" style="color:var(--color-purple)">4</div>
+        <div class="score-label">Extra</div>
+      </div>
+      <button class="btn btn-primary" onclick="expandAll()" style="margin-left:auto">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        Expandir Todo
+      </button>
+    </div>
+
+    <!-- ===================== PSEUDOCÓDIGO ===================== -->
+    <section id="pseudocode" class="section">
+      <div class="section-header">
+        <div class="section-num blue">📋</div>
+        <h2>Pseudocódigo Completo del Algoritmo</h2>
+      </div>
+      <div class="callout info"><span class="callout-icon">ℹ️</span><span>Este es el algoritmo <strong>greedy secuencial</strong> de coloreo de grafos que se verifica formalmente. Familiarízate con cada línea antes de la exposición.</span></div>
+      <div class="code-block">
+<span class="com">// Precondición P: G=(V,E) grafo no dirigido simple, V={v₁,...,vₙ}, V≠∅</span>
+<span class="line-num"> 1</span><span class="var">color</span>[·] ← <span class="num">0</span>            <span class="com">// todos sin colorear</span>
+<span class="line-num"> 2</span><span class="var">colores-usados</span> ← <span class="num">0</span>
+<span class="line-num"> 3</span><span class="var">disponible</span>[·] ← <span class="kw">true</span>
+<br>
+<span class="com">// I0: colores usados forman rango contiguo {1,...,colores-usados}</span>
+<span class="com">// I1: para todo j &lt; i, color[vⱼ] está definido y es válido</span>
+<span class="com">// I2: colores-usados ≤ Δ(G) + 1</span>
+<span class="com">// I3: vértices adyacentes tienen colores diferentes</span>
+<br>
+<span class="line-num"> 4</span><span class="kw">for</span> <span class="var">i</span> ← <span class="num">1</span> <span class="kw">to</span> <span class="num">n</span> <span class="kw">do</span>
+<span class="line-num"> 5</span>  <span class="kw">for</span> <span class="var">c</span> ← <span class="num">1</span> <span class="kw">to</span> <span class="var">colores-usados</span> <span class="kw">do</span>
+<span class="line-num"> 6</span>    <span class="var">disponible</span>[<span class="var">c</span>] ← <span class="kw">true</span>          <span class="com">// reiniciar disponibilidad</span>
+<span class="line-num"> 7</span>  <span class="kw">end for</span>
+<span class="line-num"> 8</span>  <span class="kw">for</span> cada vecino <span class="var">vⱼ</span> de <span class="var">vᵢ</span> con <span class="var">j &lt; i</span> <span class="kw">do</span>
+<span class="line-num"> 9</span>    <span class="kw">if</span> <span class="var">color</span>[<span class="var">vⱼ</span>] ≠ <span class="num">0</span> <span class="kw">then</span>
+<span class="line-num">10</span>      <span class="var">disponible</span>[<span class="var">color</span>[<span class="var">vⱼ</span>]] ← <span class="kw">false</span>  <span class="com">// marcar color vecino como no disponible</span>
+<span class="line-num">11</span>    <span class="kw">end if</span>
+<span class="line-num">12</span>  <span class="kw">end for</span>
+<span class="line-num">13</span>  <span class="var">c</span> ← <span class="num">1</span>
+<span class="line-num">14</span>  <span class="kw">while</span> <span class="var">c</span> ≤ <span class="var">colores-usados</span> ∧ ¬<span class="var">disponible</span>[<span class="var">c</span>] <span class="kw">do</span>
+<span class="line-num">15</span>    <span class="var">c</span> ← <span class="var">c</span> + <span class="num">1</span>
+<span class="line-num">16</span>  <span class="kw">end while</span>
+<span class="line-num">17</span>  <span class="kw">if</span> <span class="var">c</span> > <span class="var">colores-usados</span> <span class="kw">then</span>
+<span class="line-num">18</span>    <span class="var">colores-usados</span> ← <span class="var">colores-usados</span> + <span class="num">1</span>
+<span class="line-num">19</span>    <span class="var">c</span> ← <span class="var">colores-usados</span>
+<span class="line-num">20</span>  <span class="kw">end if</span>
+<span class="line-num">21</span>  <span class="var">color</span>[<span class="var">vᵢ</span>] ← <span class="var">c</span>
+<span class="line-num">22</span><span class="kw">end for</span>
+<br>
+<span class="com">// Postcondición Q: ∀(u,v)∈E: color[u]≠color[v],  colores-usados ≤ Δ(G)+1</span>
+      </div>
+    </section>
+
+    <!-- ===================== PREGUNTA 1 ===================== -->
+    <section id="q1" class="section">
+      <div class="section-header">
+        <div class="section-num blue">1</div>
+        <h2>Comprensión del Algoritmo</h2>
+      </div>
+
+      <!-- 1a -->
+      <div class="qa-card answered" id="card-1a">
+        <button class="qa-toggle" onclick="toggleCard('card-1a')">
+          <span class="qa-q-label tarea">Tarea 1a</span>
+          <span class="qa-q-text">Explica la estrategia greedy del coloreo secuencial.</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text">El algoritmo procesa los vértices <em>uno a uno en orden v₁, v₂, …, vₙ</em>. Para cada vértice vᵢ:</p>
+            <ul class="step-list">
+              <li><span class="step-num" style="background:#1f4e79;color:#58a6ff">①</span><span><strong>Reinicia disponibilidad:</strong> marca los colores 1…colores-usados como disponibles.</span></li>
+              <li><span class="step-num" style="background:#1f4e79;color:#58a6ff">②</span><span><strong>Revisa vecinos anteriores:</strong> para todo vⱼ ya coloreado (j &lt; i) adyacente a vᵢ, marca color[vⱼ] como no disponible.</span></li>
+              <li><span class="step-num" style="background:#1f4e79;color:#58a6ff">③</span><span><strong>Asigna el mínimo color disponible:</strong> toma el color c más pequeño que no esté bloqueado.</span></li>
+              <li><span class="step-num" style="background:#1f4e79;color:#58a6ff">④</span><span><strong>Nuevo color si necesario:</strong> si ningún color existente está libre, crea uno nuevo incrementando colores-usados.</span></li>
+            </ul>
+            <div class="callout tip"><span class="callout-icon">💡</span><span><strong>Clave greedy:</strong> la elección es <em>localmente óptima</em> (el color más pequeño posible para vᵢ) pero no garantiza el óptimo global (χ(G) mínimo). Sin embargo, sí garantiza usar a lo sumo Δ(G)+1 colores.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1b -->
+      <div class="qa-card answered" id="card-1b">
+        <button class="qa-toggle" onclick="toggleCard('card-1b')">
+          <span class="qa-q-label tarea">Tarea 1b</span>
+          <span class="qa-q-text">¿Por qué se garantiza colores-usados ≤ Δ(G)+1?</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text">Cuando el algoritmo procesa vᵢ, solo los vecinos <strong>ya coloreados</strong> (con j &lt; i) pueden bloquear colores. El número de vecinos ya coloreados de vᵢ es como máximo <em>deg(vᵢ) ≤ Δ(G)</em>. Por tanto:</p>
+            <div class="formula-block">
+              <span class="com">Si deg(vᵢ) ≤ Δ(G) vecinos bloquean colores,</span><br>
+              <span class="com">entonces a lo sumo Δ(G) colores están bloqueados.</span><br><br>
+              <span class="sym">{1, 2, …, Δ(G)+1}</span> tiene <span class="num">Δ(G)+1</span> colores<br>
+              <span class="op">⟹</span> siempre queda al menos <span class="num">1</span> color disponible en ese rango<br>
+              <span class="op">⟹</span> nunca se necesita el color Δ(G)+2
+            </div>
+            <div class="callout warn"><span class="callout-icon">⚠️</span><span><strong>Importante:</strong> el algoritmo mira solo vecinos anteriores (j &lt; i), no todos. Pero como el grado total de vᵢ es ≤ Δ(G), sus vecinos anteriores también son ≤ Δ(G).</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1c -->
+      <div class="qa-card answered" id="card-1c">
+        <button class="qa-toggle" onclick="toggleCard('card-1c')">
+          <span class="qa-q-label tarea">Tarea 1c</span>
+          <span class="qa-q-text">¿Cómo maneja el algoritmo el conflicto de colores con vértices adyacentes?</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text">El mecanismo es el arreglo <code>disponible[]</code>. El proceso funciona así:</p>
+            <div class="formula-block">
+              <span class="kw">Para cada vecino</span> vⱼ (j &lt; i) de vᵢ:<br>
+              &nbsp;&nbsp;<span class="kw">if</span> color[vⱼ] ≠ 0:<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span class="var">disponible</span>[color[vⱼ]] ← <span class="kw">false</span>  <span class="com">← bloquea ese color</span><br><br>
+              <span class="com">Resultado: disponible[c] = true ⟺ ningún vecino anterior usa el color c</span>
+            </div>
+            <p class="answer-text">Al seleccionar el menor c con disponible[c] = true, se garantiza que <em>ningún vecino ya procesado tiene ese color</em>. Los vecinos futuros (j > i) aún no tienen color, así que no hay conflicto posible con ellos en este momento.</p>
+            <div class="callout info"><span class="callout-icon">🔑</span><span>La invariante I3 captura exactamente esto: tras cada iteración, el coloreo parcial mantiene que vértices adyacentes ya coloreados tienen colores distintos.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PREGUNTA 2 ===================== -->
+    <section id="q2" class="section">
+      <div class="section-header">
+        <div class="section-num green">2</div>
+        <h2>Invariantes de Bucle</h2>
+      </div>
+
+      <div class="invariant-grid">
+        <div class="invariant-card">
+          <div class="inv-label i0">I0 — Rango contiguo</div>
+          <div class="inv-text">Los colores usados forman el rango <strong>{1, 2, …, colores-usados}</strong> sin huecos.</div>
+          <div class="inv-formula">colores-usados = |{c : ∃v, color[v]=c}|</div>
+        </div>
+        <div class="invariant-card">
+          <div class="inv-label i1">I1 — Coloreo válido parcial</div>
+          <div class="inv-text">Para todo j &lt; i, color[vⱼ] está definido y no conflictivo con sus vecinos anteriores.</div>
+          <div class="inv-formula">∀j &lt; i: color[vⱼ] ∈ {1,…,colores-usados}</div>
+        </div>
+        <div class="invariant-card">
+          <div class="inv-label i2">I2 — Cota Δ+1</div>
+          <div class="inv-text">Los colores usados nunca superan el grado máximo del grafo más uno.</div>
+          <div class="inv-formula">colores-usados ≤ Δ(G) + 1</div>
+        </div>
+        <div class="invariant-card">
+          <div class="inv-label i3">I3 — Propiedad de coloreo</div>
+          <div class="inv-text">El coloreo parcial es válido: adyacentes coloreados tienen colores distintos.</div>
+          <div class="inv-formula">∀(vⱼ,vₖ)∈E, j,k &lt; i: color[vⱼ] ≠ color[vₖ]</div>
+        </div>
+      </div>
+
+      <!-- 2a -->
+      <div class="qa-card answered" id="card-2a">
+        <button class="qa-toggle" onclick="toggleCard('card-2a')">
+          <span class="qa-q-label tarea">Tarea 2a</span>
+          <span class="qa-q-text">Demuestre que I0, I1, I2 e I3 se cumplen antes de la primera iteración del bucle principal.</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text"><strong>Estado inicial:</strong> color[·]=0, colores-usados=0, disponible[·]=true.</p>
+            <ul class="step-list">
+              <li><span class="step-num" style="background:#1a3e2a;color:#3fb950">I0</span><span>El rango es {1,…,0} = ∅. Vacío trivialmente contiguo. ✓</span></li>
+              <li><span class="step-num" style="background:#1a3e2a;color:#3fb950">I1</span><span>No existe j &lt; 1 = i inicial, por lo que la condición universal ∀j&lt;i es verdadera por vacuidad. ✓</span></li>
+              <li><span class="step-num" style="background:#1a3e2a;color:#3fb950">I2</span><span>colores-usados = 0 ≤ Δ(G)+1 ya que Δ(G) ≥ 0. ✓</span></li>
+              <li><span class="step-num" style="background:#1a3e2a;color:#3fb950">I3</span><span>No hay vértices coloreados, así que no hay par (vⱼ,vₖ) que viole la condición. Vacuamente verdadero. ✓</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2b -->
+      <div class="qa-card answered" id="card-2b">
+        <button class="qa-toggle" onclick="toggleCard('card-2b')">
+          <span class="qa-q-label tarea">Tarea 2b</span>
+          <span class="qa-q-text">Paso Inductivo: Asumiendo I0, I1, I2 e I3 al inicio de la iteración i=k, demuestre que se preservan al final, analizando especialmente el caso donde se necesita un nuevo color y la preservación de I0.</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text"><strong>Hipótesis inductiva:</strong> Al inicio de i=k, los invariantes I0–I3 se cumplen para el coloreo de {v₁,…,v_{k-1}}.</p>
+            <p class="answer-text">Al ejecutar la iteración para vₖ:</p>
+            <ul class="step-list">
+              <li><span class="step-num">I1</span><span><strong>Lineas 5-7 (reinicio):</strong> disponible[c] vuelve a true para c=1..colores-usados. Por I0, esto cubre exactamente todos los colores existentes. <br><strong>Lineas 8-12 (bloqueo):</strong> Para cada vecino vⱼ (j&lt;k) coloreado, disponible[color[vⱼ]] ← false. Esto no cambia color[], solo disponible[]. I1 se preserva.</span></li>
+              <li><span class="step-num">I3</span><span>El color c elegido para vₖ satisface disponible[c]=true, lo que significa que ningún vecino anterior tiene ese color. Por I3 (hip. ind.) el coloreo de {v₁,…,v_{k-1}} ya es válido. Agregar vₖ con un color distinto al de todos sus vecinos anteriores extiende I3 a {v₁,…,vₖ}. ✓</span></li>
+              <li><span class="step-num">I2</span><span><strong>Caso A (color existente):</strong> colores-usados no cambia, I2 trivialmente preservado. <br><strong>Caso B (nuevo color):</strong> Se incrementa colores-usados en 1. ¿Por qué c &gt; colores-usados implica que necesitábamos el nuevo color? Porque todos los colores 1..colores-usados estaban bloqueados, es decir, hay al menos colores-usados vecinos distintos de vₖ ya coloreados. Pero el número de vecinos anteriores de vₖ es ≤ deg(vₖ) ≤ Δ(G). Entonces: <code>colores-usados_nuevo = colores-usados_viejo + 1 ≤ Δ(G) + 1</code> ✓</span></li>
+              <li><span class="step-num">I0</span><span>El nuevo color asignado es exactamente <code>colores-usados</code> (el nuevo valor). El rango {1,…,colores-usados_nuevo} sigue siendo contiguo porque solo se agrega el número colores-usados_nuevo = colores-usados_viejo + 1. No hay huecos. ✓</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PREGUNTA 3 ===================== -->
+    <section id="q3" class="section">
+      <div class="section-header">
+        <div class="section-num yellow">3</div>
+        <h2>Terna de Hoare Correcta</h2>
+      </div>
+
+      <div class="qa-card answered" id="card-3">
+        <button class="qa-toggle" onclick="toggleCard('card-3')">
+          <span class="qa-q-label tarea">Tarea 3</span>
+          <span class="qa-q-text">Demuestre formalmente {P} S {Q} donde P es la precondición, S el código greedy y Q la postcondición.</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <div class="hoare-triple">
+              <div class="hoare-part pre">
+                <div class="hoare-label">Precondición P</div>
+                <div class="hoare-val">G=(V,E) grafo no dirigido simple<br>V={v₁,…,vₙ}, V≠∅</div>
+              </div>
+              <div class="hoare-arrow">{</div>
+              <div class="hoare-part code">
+                <div class="hoare-label">Programa S</div>
+                <div class="hoare-val">Algoritmo greedy<br>de coloreo<br>secuencial</div>
+              </div>
+              <div class="hoare-arrow">}</div>
+              <div class="hoare-part post">
+                <div class="hoare-label">Postcondición Q</div>
+                <div class="hoare-val">∀(u,v)∈E: color[u]≠color[v]<br>colores-usados ≤ Δ(G)+1</div>
+              </div>
+            </div>
+            <p class="answer-text"><strong>Estructura de la demostración:</strong></p>
+            <ul class="step-list">
+              <li><span class="step-num">①</span><span><strong>P implica precondición del bucle:</strong> La inicialización (color[·]=0, colores-usados=0) bajo P satisface I0–I3 (demostrado en 2a).</span></li>
+              <li><span class="step-num">②</span><span><strong>Preservación:</strong> El paso inductivo (2b) muestra que si I0–I3 se cumplen al inicio de cualquier iteración i, se preservan al final.</span></li>
+              <li><span class="step-num">③</span><span><strong>Al terminar el for:</strong> i=n+1, es decir, todos los vértices han sido procesados. Por I1, todos tienen color válido. Por I3, no hay conflictos.</span></li>
+              <li><span class="step-num">④</span><span><strong>Q1 — Sin conflictos:</strong> I3 con i=n+1 dice que ∀(vⱼ,vₖ)∈E: color[vⱼ]≠color[vₖ]. Esto es exactamente la primera parte de Q. ✓</span></li>
+              <li><span class="step-num">⑤</span><span><strong>Q2 — Cota Δ+1:</strong> I2 con i=n+1 dice colores-usados ≤ Δ(G)+1. Esto es la segunda parte de Q. ✓</span></li>
+            </ul>
+            <div class="callout tip"><span class="callout-icon">🎯</span><span>La demostración completa de la terna de Hoare se reduce a: (a) inicialización correcta, (b) preservación de invariantes, (c) invariantes implican postcondición al terminar.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PREGUNTA 4 ===================== -->
+    <section id="q4" class="section">
+      <div class="section-header">
+        <div class="section-num orange">4</div>
+        <h2>Terminación y Complejidad</h2>
+      </div>
+
+      <!-- 4a -->
+      <div class="qa-card answered" id="card-4a">
+        <button class="qa-toggle" onclick="toggleCard('card-4a')">
+          <span class="qa-q-label tarea">Tarea 4a</span>
+          <span class="qa-q-text">Identifique las cotas de los bucles anidados.</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <div class="table-wrap">
+              <table>
+                <tr><th>Bucle</th><th>Variable de cota</th><th>Valor inicial</th><th>Decremento</th><th>Cota inferior</th></tr>
+                <tr><td>For externo (i)</td><td>n − i</td><td>n−1</td><td>decrece 1 por iteración</td><td>0 (cuando i=n)</td></tr>
+                <tr><td>For reinicio (c)</td><td>colores-usados − c</td><td>colores-usados−1</td><td>decrece 1</td><td>0</td></tr>
+                <tr><td>For vecinos (j)</td><td>deg(vᵢ) − j_actual</td><td>deg(vᵢ)−1</td><td>decrece 1</td><td>0</td></tr>
+                <tr><td>While mínimo</td><td>colores-usados − c + 1</td><td>≤ colores-usados</td><td>decrece 1</td><td>0</td></tr>
+              </table>
+            </div>
+            <div class="callout tip"><span class="callout-icon">💡</span><span>Para el bucle while: la cota es <code>colores-usados − c + 1</code>. El while termina cuando c &gt; colores-usados (sale sin encontrar color) o disponible[c]=true (encontró color). En ambos casos la cota llega a 0.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4b -->
+      <div class="qa-card answered" id="card-4b">
+        <button class="qa-toggle" onclick="toggleCard('card-4b')">
+          <span class="qa-q-label tarea">Tarea 4b</span>
+          <span class="qa-q-text">Demuestre que el algoritmo siempre termina.</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text">La terminación se demuestra mostrando que cada bucle tiene una función de terminación estrictamente decreciente y acotada inferiormente:</p>
+            <ul class="step-list">
+              <li><span class="step-num">①</span><span><strong>For externo:</strong> i aumenta de 1 a n. Ejecuta exactamente n iteraciones. Termina siempre que |V|=n es finito.</span></li>
+              <li><span class="step-num">②</span><span><strong>For de reinicio:</strong> c aumenta de 1 a colores-usados. Como colores-usados ≤ n (finito), termina.</span></li>
+              <li><span class="step-num">③</span><span><strong>For de vecinos:</strong> recorre los vecinos con j &lt; i, que son a lo sumo deg(vᵢ) ≤ |V|−1 finitos.</span></li>
+              <li><span class="step-num">④</span><span><strong>While del mínimo:</strong> c aumenta en 1 en cada iteración. El while tiene guarda c ≤ colores-usados, así que ejecuta a lo sumo colores-usados iteraciones ≤ Δ(G)+1 ≤ n.</span></li>
+            </ul>
+            <p class="answer-text">Al ser G finito (|V|=n, |E|=m), todos los bucles están acotados. El algoritmo termina en tiempo finito. ∎</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4c -->
+      <div class="qa-card answered" id="card-4c">
+        <button class="qa-toggle" onclick="toggleCard('card-4c')">
+          <span class="qa-q-label tarea">Tarea 4c</span>
+          <span class="qa-q-text">Analice la complejidad temporal en términos de n y m (número de aristas).</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <div class="formula-block">
+              <span class="com">For externo: n iteraciones</span><br>
+              <span class="com">  For reinicio: O(Δ) por iteración → total O(n·Δ)</span><br>
+              <span class="com">  For vecinos: suma de deg(vᵢ) para i=1..n = 2|E| = 2m</span><br>
+              <span class="com">  While mínimo: O(Δ) en peor caso por iteración → total O(n·Δ)</span><br><br>
+              <span class="op">⟹ T(n,m) = O(n·Δ + m)</span>
+            </div>
+            <p class="answer-text">Dado que Δ ≤ n−1, en el peor caso (grafo denso): <code>O(n² + m)</code>. Para grafos dispersos donde m ≈ n: <code>O(n·Δ + n)</code>.</p>
+            <div class="callout info"><span class="callout-icon">📊</span><span>Con listas de adyacencia y usando arreglos para <code>disponible[]</code>, la complejidad es <strong>O(n + m)</strong> si se reinicia disponible[] solo para los colores usados (que son ≤ Δ+1 y ≤ n).</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PREGUNTA 5 ===================== -->
+    <section id="q5" class="section">
+      <div class="section-header">
+        <div class="section-num purple">5</div>
+        <h2>Límite Superior del Número Cromático</h2>
+      </div>
+
+      <!-- 5a -->
+      <div class="qa-card answered" id="card-5a">
+        <button class="qa-toggle" onclick="toggleCard('card-5a')">
+          <span class="qa-q-label tarea">Tarea 5a</span>
+          <span class="qa-q-text">Demuestre formalmente que χ(G) ≤ Δ(G)+1 para cualquier grafo G.</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text"><strong>Demostración por inducción en n = |V|:</strong></p>
+            <ul class="step-list">
+              <li><span class="step-num" style="background:#3c2a5e;color:#bc8cff">Base</span><span>n=1: un solo vértice, χ(G)=1 ≤ Δ(G)+1 = 0+1 = 1. ✓</span></li>
+              <li><span class="step-num" style="background:#3c2a5e;color:#bc8cff">H.I.</span><span>Todo grafo con n−1 vértices satisface χ ≤ Δ+1.</span></li>
+              <li><span class="step-num" style="background:#3c2a5e;color:#bc8cff">P.I.</span><span>Sea G con n vértices. Tome vₙ y sea G' = G − {vₙ}. Por H.I., G' tiene un coloreo válido con ≤ Δ(G')+1 ≤ Δ(G)+1 colores. El vértice vₙ tiene deg(vₙ) ≤ Δ(G) vecinos, que usan a lo sumo Δ(G) colores distintos. Como el total de colores disponibles es Δ(G)+1 &gt; Δ(G), queda al menos 1 color libre para vₙ. ✓</span></li>
+            </ul>
+            <p class="answer-text">Este es exactamente el mismo argumento que usa el algoritmo greedy en cada iteración. La demostración constructiva da el algoritmo; la demostración del algoritmo da el teorema.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5b -->
+      <div class="qa-card answered" id="card-5b">
+        <button class="qa-toggle" onclick="toggleCard('card-5b')">
+          <span class="qa-q-label tarea">Tarea 5b</span>
+          <span class="qa-q-text">Dé ejemplos donde χ(G) = Δ(G)+1 y donde χ(G) &lt; Δ(G)+1.</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <div class="graph-svg-wrap">
+              <p style="font-size:0.8rem;color:var(--color-text-muted);margin-bottom:0.75rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase">Caso: χ(G) = Δ(G)+1</p>
+              <svg width="100%" height="160" viewBox="0 0 500 160" style="max-width:500px;display:block;margin:0 auto">
+                <!-- Grafo completo K3 — triángulo: Δ=2, χ=3 -->
+                <line x1="130" y1="130" x2="80" y2="50" stroke="#30363d" stroke-width="2"/>
+                <line x1="130" y1="130" x2="180" y2="50" stroke="#30363d" stroke-width="2"/>
+                <line x1="80" y1="50" x2="180" y2="50" stroke="#30363d" stroke-width="2"/>
+                <circle cx="80" cy="50" r="18" fill="#58a6ff" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="180" cy="50" r="18" fill="#3fb950" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="130" cy="130" r="18" fill="#d29922" stroke="#0d1117" stroke-width="2"/>
+                <text x="80" y="54" text-anchor="middle" fill="white" font-size="11" font-weight="bold">v₁</text>
+                <text x="180" y="54" text-anchor="middle" fill="white" font-size="11" font-weight="bold">v₂</text>
+                <text x="130" y="134" text-anchor="middle" fill="white" font-size="11" font-weight="bold">v₃</text>
+                <text x="130" y="18" text-anchor="middle" fill="#8b949e" font-size="12">K₃: Δ=2, χ=3 = Δ+1 ✓</text>
+                <!-- Ciclo impar C5: Δ=2, χ=3 -->
+                <line x1="360" y1="25" x2="420" y2="70" stroke="#30363d" stroke-width="2"/>
+                <line x1="420" y1="70" x2="400" y2="135" stroke="#30363d" stroke-width="2"/>
+                <line x1="400" y1="135" x2="320" y2="135" stroke="#30363d" stroke-width="2"/>
+                <line x1="320" y1="135" x2="300" y2="70" stroke="#30363d" stroke-width="2"/>
+                <line x1="300" y1="70" x2="360" y2="25" stroke="#30363d" stroke-width="2"/>
+                <circle cx="360" cy="25" r="16" fill="#58a6ff" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="420" cy="70" r="16" fill="#3fb950" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="400" cy="135" r="16" fill="#58a6ff" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="320" cy="135" r="16" fill="#3fb950" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="300" cy="70" r="16" fill="#d29922" stroke="#0d1117" stroke-width="2"/>
+                <text x="360" y="18" text-anchor="middle" fill="#8b949e" font-size="12">C₅ (ciclo impar): Δ=2, χ=3 = Δ+1 ✓</text>
+              </svg>
+            </div>
+            <div class="graph-svg-wrap" style="margin-top:0.75rem">
+              <p style="font-size:0.8rem;color:var(--color-text-muted);margin-bottom:0.75rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase">Caso: χ(G) &lt; Δ(G)+1</p>
+              <svg width="100%" height="160" viewBox="0 0 500 160" style="max-width:500px;display:block;margin:0 auto">
+                <!-- Ciclo par C4: Δ=2, χ=2 -->
+                <line x1="80" y1="40" x2="170" y2="40" stroke="#30363d" stroke-width="2"/>
+                <line x1="170" y1="40" x2="170" y2="130" stroke="#30363d" stroke-width="2"/>
+                <line x1="170" y1="130" x2="80" y2="130" stroke="#30363d" stroke-width="2"/>
+                <line x1="80" y1="130" x2="80" y2="40" stroke="#30363d" stroke-width="2"/>
+                <circle cx="80" cy="40" r="16" fill="#58a6ff" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="170" cy="40" r="16" fill="#3fb950" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="170" cy="130" r="16" fill="#58a6ff" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="80" cy="130" r="16" fill="#3fb950" stroke="#0d1117" stroke-width="2"/>
+                <text x="125" y="18" text-anchor="middle" fill="#8b949e" font-size="12">C₄ (ciclo par): Δ=2, χ=2 &lt; Δ+1=3 ✓</text>
+                <!-- Árbol / grafo bipartito: Δ=3, χ=2 -->
+                <line x1="360" y1="30" x2="320" y2="90" stroke="#30363d" stroke-width="2"/>
+                <line x1="360" y1="30" x2="400" y2="90" stroke="#30363d" stroke-width="2"/>
+                <line x1="360" y1="30" x2="360" y2="90" stroke="#30363d" stroke-width="2"/>
+                <line x1="320" y1="90" x2="300" y2="145" stroke="#30363d" stroke-width="2"/>
+                <circle cx="360" cy="30" r="16" fill="#58a6ff" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="320" cy="90" r="16" fill="#3fb950" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="400" cy="90" r="16" fill="#3fb950" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="360" cy="90" r="16" fill="#3fb950" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="300" cy="145" r="16" fill="#58a6ff" stroke="#0d1117" stroke-width="2"/>
+                <text x="360" y="165" text-anchor="middle" fill="#8b949e" font-size="12">Árbol (bipartito): Δ=3, χ=2 &lt; Δ+1=4 ✓</text>
+              </svg>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <tr><th>Grafo</th><th>Δ(G)</th><th>χ(G)</th><th>¿χ = Δ+1?</th><th>Razón</th></tr>
+                <tr><td>Grafo completo Kₙ</td><td>n−1</td><td>n</td><td>✅ Sí</td><td>Todo par de vértices es adyacente</td></tr>
+                <tr><td>Ciclo impar C_{2k+1}</td><td>2</td><td>3</td><td>✅ Sí</td><td>Ciclos impares requieren 3 colores</td></tr>
+                <tr><td>Ciclo par C_{2k}</td><td>2</td><td>2</td><td>❌ No</td><td>Grafo bipartito: basta 2 colores</td></tr>
+                <tr><td>Árbol / Bosque</td><td>≥2</td><td>2</td><td>❌ No</td><td>Todo árbol es bipartito (sin ciclos)</td></tr>
+                <tr><td>Grafo bipartito general</td><td>≥1</td><td>2</td><td>❌ No (si Δ≥2)</td><td>Teorema de König / bipartición</td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PREGUNTA 6 ===================== -->
+    <section id="q6" class="section">
+      <div class="section-header">
+        <div class="section-num red">6</div>
+        <h2>Reflexión</h2>
+      </div>
+
+      <!-- 6a -->
+      <div class="qa-card answered" id="card-6a">
+        <button class="qa-toggle" onclick="toggleCard('card-6a')">
+          <span class="qa-q-label tarea">Tarea 6a</span>
+          <span class="qa-q-text">Compare la verificación con invariantes frente a demostraciones clásicas de coloreo.</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <div class="table-wrap">
+              <table>
+                <tr><th>Aspecto</th><th>Demostración Clásica</th><th>Verificación con Invariantes</th></tr>
+                <tr><td>Estructura</td><td>Inducción matemática directa sobre n=|V|</td><td>Lógica de Hoare: P, I0–I3, Q</td></tr>
+                <tr><td>Foco</td><td>Propiedades del grafo resultante</td><td>Corrección del algoritmo paso a paso</td></tr>
+                <tr><td>Granularidad</td><td>Prueba a alto nivel abstracto</td><td>Razona sobre cada línea de código</td></tr>
+                <tr><td>Verificación de código</td><td>No verifica la implementación</td><td>Garantiza que el código es correcto</td></tr>
+                <tr><td>Detección de bugs</td><td>No aplica</td><td>Permite detectar invariantes rotos</td></tr>
+                <tr><td>Conexión</td><td>Argumento combinatorio directo</td><td>Los invariantes capturan el mismo argumento de forma operacional</td></tr>
+              </table>
+            </div>
+            <div class="callout info"><span class="callout-icon">🔗</span><span><strong>Conexión clave:</strong> I2 (colores-usados ≤ Δ+1) es exactamente el lema central de la demostración clásica, traducido al lenguaje de los invariantes.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6b -->
+      <div class="qa-card answered" id="card-6b">
+        <button class="qa-toggle" onclick="toggleCard('card-6b')">
+          <span class="qa-q-label tarea">Tarea 6b</span>
+          <span class="qa-q-text">¿Cómo captura I2 el Teorema de Brooks?</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text"><strong>Teorema de Brooks (1941):</strong> Para todo grafo conexo G que no sea un grafo completo Kₙ ni un ciclo impar C_{2k+1}:</p>
+            <div class="formula-block">
+              χ(G) ≤ Δ(G)
+            </div>
+            <p class="answer-text">La invariante I2 dice <code>colores-usados ≤ Δ(G)+1</code>. Esto es una cota ligeramente más débil que el Teorema de Brooks, porque el algoritmo greedy <strong>no siempre alcanza el óptimo</strong>:</p>
+            <ul class="step-list">
+              <li><span class="step-num">●</span><span>I2 garantiza que el greedy usa a lo sumo Δ+1 colores (la cota de Brooks + 1).</span></li>
+              <li><span class="step-num">●</span><span>El Teorema de Brooks dice que χ(G) ≤ Δ(G) para grafos que no son completos ni ciclos impares.</span></li>
+              <li><span class="step-num">●</span><span>El greedy puede usar exactamente Δ+1 colores incluso cuando el óptimo sería Δ, dependiendo del orden de los vértices.</span></li>
+            </ul>
+            <div class="callout warn"><span class="callout-icon">⚠️</span><span>I2 captura la cota del greedy, no el Teorema de Brooks en su versión exacta. Para alcanzar Brooks se necesitarían algoritmos más sofisticados (o una reordenación óptima de vértices).</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6c -->
+      <div class="qa-card answered" id="card-6c">
+        <button class="qa-toggle" onclick="toggleCard('card-6c')">
+          <span class="qa-q-label tarea">Tarea 6c</span>
+          <span class="qa-q-text">¿Qué limitaciones tiene este algoritmo greedy respecto a la optimalidad?</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <ul class="step-list">
+              <li><span class="step-num" style="background:#3e1f1f;color:#f85149">1</span><span><strong>Dependencia del orden:</strong> El número de colores usado depende del orden en que se procesan los vértices. Con distinto orden, el mismo greedy puede usar diferente número de colores.</span></li>
+              <li><span class="step-num" style="background:#3e1f1f;color:#f85149">2</span><span><strong>No alcanza χ(G) en general:</strong> El coloreo mínimo (número cromático χ(G)) es NP-difícil de calcular. El greedy garantiza ≤ Δ+1, pero puede ser mayor que χ(G).</span></li>
+              <li><span class="step-num" style="background:#3e1f1f;color:#f85149">3</span><span><strong>No siempre alcanza Brooks:</strong> Para grafos que no son completos ni ciclos impares, el greedy puede usar Δ+1 colores cuando bastarían Δ.</span></li>
+              <li><span class="step-num" style="background:#3e1f1f;color:#f85149">4</span><span><strong>Sin backtracking:</strong> El greedy no revisa decisiones pasadas. Una mala elección temprana puede bloquear colores para vértices posteriores.</span></li>
+            </ul>
+            <div class="callout tip"><span class="callout-icon">💡</span><span><strong>Dato experto:</strong> El problema de coloreo óptimo es NP-completo (demostrado por Karp, 1972). El greedy con Δ+1 colores es la mejor garantía eficiente en tiempo polinomial para grafos generales.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PREGUNTAS EXTRA ===================== -->
+    <section id="e1" class="section">
+      <div class="section-header">
+        <div class="section-num cyan">E1</div>
+        <h2>Preguntas Extra — Definiciones Clave</h2>
+      </div>
+
+      <div class="qa-card extra" id="card-e1a">
+        <button class="qa-toggle" onclick="toggleCard('card-e1a')">
+          <span class="qa-q-label extra">Extra</span>
+          <span class="qa-q-text">¿Qué es el número cromático χ(G) y cómo se relaciona con Δ(G)?</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text"><strong>χ(G)</strong> (número cromático) = mínimo número de colores necesarios para colorear G de forma propia (vértices adyacentes con colores distintos).</p>
+            <div class="formula-block">
+              <span class="kw">Definición formal:</span><br>
+              χ(G) = min{ k : ∃ coloreo propio de G con k colores }
+            </div>
+            <p class="answer-text"><strong>Cotas importantes:</strong></p>
+            <div class="formula-block">
+              ω(G) ≤ χ(G) ≤ Δ(G)+1
+            </div>
+            <p class="answer-text">donde ω(G) es el tamaño de la clique máxima (cota inferior) y Δ(G)+1 es la cota superior del greedy.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-card extra" id="card-e1b">
+        <button class="qa-toggle" onclick="toggleCard('card-e1b')">
+          <span class="qa-q-label extra">Extra</span>
+          <span class="qa-q-text">¿Por qué se considera el array disponible[] en lugar de buscar directamente el color de cada vecino?</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text">Usar <code>disponible[]</code> permite encontrar el mínimo color en tiempo <em>O(Δ)</em> en lugar de O(Δ²). Sin el arreglo auxiliar, para cada candidato de color c habría que verificar si algún vecino tiene ese color, lo que requeriría otro bucle.</p>
+            <div class="formula-block">
+              <span class="com">Sin disponible[]: O(Δ) vecinos × O(Δ) búsqueda = O(Δ²) por vértice</span><br>
+              <span class="com">Con disponible[]:  O(Δ) para marcar + O(Δ) para buscar mínimo = O(Δ) por vértice</span>
+            </div>
+            <p class="answer-text">El arreglo <code>disponible[]</code> es una técnica de <strong>hashing implícito</strong>: usa el color como índice directo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="e2" class="section">
+      <div class="section-header">
+        <div class="section-num cyan">E2</div>
+        <h2>Preguntas Extra — Análisis del Grafo</h2>
+      </div>
+
+      <div class="qa-card extra" id="card-e2a">
+        <button class="qa-toggle" onclick="toggleCard('card-e2a')">
+          <span class="qa-q-label extra">Extra</span>
+          <span class="qa-q-text">Trace el algoritmo sobre el grafo: V={1,2,3,4,5}, E={(1,2),(1,3),(2,4),(3,4),(4,5)}. ¿Cuántos colores usa?</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <div class="graph-svg-wrap">
+              <svg width="100%" height="150" viewBox="0 0 400 150" style="max-width:400px;display:block;margin:0 auto">
+                <line x1="60" y1="75" x2="140" y2="40" stroke="#30363d" stroke-width="2"/>
+                <line x1="60" y1="75" x2="140" y2="110" stroke="#30363d" stroke-width="2"/>
+                <line x1="140" y1="40" x2="250" y2="75" stroke="#30363d" stroke-width="2"/>
+                <line x1="140" y1="110" x2="250" y2="75" stroke="#30363d" stroke-width="2"/>
+                <line x1="250" y1="75" x2="340" y2="75" stroke="#30363d" stroke-width="2"/>
+                <circle cx="60" cy="75" r="20" fill="#58a6ff" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="140" cy="40" r="20" fill="#3fb950" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="140" cy="110" r="20" fill="#3fb950" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="250" cy="75" r="20" fill="#58a6ff" stroke="#0d1117" stroke-width="2"/>
+                <circle cx="340" cy="75" r="20" fill="#3fb950" stroke="#0d1117" stroke-width="2"/>
+                <text x="60" y="79" text-anchor="middle" fill="white" font-size="12" font-weight="bold">1</text>
+                <text x="140" y="44" text-anchor="middle" fill="white" font-size="12" font-weight="bold">2</text>
+                <text x="140" y="114" text-anchor="middle" fill="white" font-size="12" font-weight="bold">3</text>
+                <text x="250" y="79" text-anchor="middle" fill="white" font-size="12" font-weight="bold">4</text>
+                <text x="340" y="79" text-anchor="middle" fill="white" font-size="12" font-weight="bold">5</text>
+              </svg>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <tr><th>i</th><th>vᵢ</th><th>Vecinos anteriores</th><th>Colores bloqueados</th><th>Color asignado</th><th>colores-usados</th></tr>
+                <tr><td>1</td><td>1</td><td>ninguno</td><td>{} → disponible todo</td><td>🔵 1</td><td>1</td></tr>
+                <tr><td>2</td><td>2</td><td>{1}</td><td>{1} (color de v₁)</td><td>🟢 2</td><td>2</td></tr>
+                <tr><td>3</td><td>3</td><td>{1}</td><td>{1} (color de v₁)</td><td>🟢 2</td><td>2</td></tr>
+                <tr><td>4</td><td>4</td><td>{2,3}</td><td>{2,2} = {2}</td><td>🔵 1</td><td>2</td></tr>
+                <tr><td>5</td><td>5</td><td>{4}</td><td>{1}</td><td>🟢 2</td><td>2</td></tr>
+              </table>
+            </div>
+            <p class="answer-text"><strong>Resultado:</strong> 2 colores. Δ(G)=2 (vértice 4), luego Δ+1=3. El greedy usa 2 &lt; 3, mostrando que para este grafo (bipartito), χ(G) &lt; Δ+1.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="e3" class="section">
+      <div class="section-header">
+        <div class="section-num cyan">E3</div>
+        <h2>Preguntas Extra — Casos Extremos</h2>
+      </div>
+
+      <div class="qa-card extra" id="card-e3a">
+        <button class="qa-toggle" onclick="toggleCard('card-e3a')">
+          <span class="qa-q-label extra">Extra</span>
+          <span class="qa-q-text">¿Qué ocurre si el grafo G es un grafo completo Kₙ? ¿Y si es un árbol?</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text"><strong>Grafo completo Kₙ:</strong> Cada vértice es adyacente a todos los demás. Δ(Kₙ) = n−1. El algoritmo greedy asigna un color diferente a cada vértice (ya que al procesar vᵢ, los i−1 vecinos anteriores ya usan i−1 colores distintos). Resultado: n colores = χ(Kₙ) = Δ+1. <em>El greedy es óptimo aquí.</em></p>
+            <p class="answer-text"><strong>Árbol (sin ciclos):</strong> Todo árbol es bipartito, luego χ(árbol) = 2 (si tiene ≥ 1 arista). El greedy asigna colores 1 y 2 alternando. Δ puede ser grande (hasta n−1 en una estrella), pero el greedy usa solo 2 colores. <em>Aquí χ(G) ≪ Δ+1.</em></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-card extra" id="card-e3b">
+        <button class="qa-toggle" onclick="toggleCard('card-e3b')">
+          <span class="qa-q-label extra">Extra</span>
+          <span class="qa-q-text">Pregunta de profesor: ¿Puede el greedy usar más de Δ+1 colores? ¿Por qué no?</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text"><strong>No, el greedy nunca usa más de Δ(G)+1 colores.</strong> La demostración directa es:</p>
+            <ul class="step-list">
+              <li><span class="step-num">①</span><span>Un nuevo color solo se asigna cuando todos los colores 1..colores-usados están bloqueados.</span></li>
+              <li><span class="step-num">②</span><span>Un color c está bloqueado ⟺ algún vecino anterior de vᵢ tiene ese color.</span></li>
+              <li><span class="step-num">③</span><span>El número de vecinos anteriores de vᵢ es ≤ deg(vᵢ) ≤ Δ(G).</span></li>
+              <li><span class="step-num">④</span><span>Por tanto, a lo sumo Δ(G) colores pueden estar bloqueados simultáneamente.</span></li>
+              <li><span class="step-num">⑤</span><span>Si se necesita un nuevo color, colores-usados se incrementa en 1. Esto solo ocurre cuando colores-usados ≤ Δ(G) (pues Δ(G) vecinos bloquearon exactamente colores-usados colores, con colores-usados ≤ Δ(G)). El nuevo valor es colores-usados+1 ≤ Δ(G)+1.</span></li>
+            </ul>
+            <div class="formula-block">
+              <span class="op">⟹</span> colores-usados ≤ Δ(G)+1  <span class="com">siempre</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="e4" class="section">
+      <div class="section-header">
+        <div class="section-num cyan">E4</div>
+        <h2>Preguntas Extra — Comparación y Límites</h2>
+      </div>
+
+      <div class="qa-card extra" id="card-e4a">
+        <button class="qa-toggle" onclick="toggleCard('card-e4a')">
+          <span class="qa-q-label extra">Extra</span>
+          <span class="qa-q-text">¿Cómo se relaciona la Lógica de Hoare con la inducción matemática en este algoritmo?</span>
+          <svg class="qa-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="qa-body">
+          <div class="qa-inner">
+            <p class="answer-text">La Lógica de Hoare y la inducción matemática son <em>isomorfas</em> para la verificación de bucles:</p>
+            <div class="table-wrap">
+              <table>
+                <tr><th>Inducción Matemática</th><th>Invariante de Bucle (Hoare)</th></tr>
+                <tr><td>Base: P(0) verdadero</td><td>Inicialización: I se cumple antes del bucle</td></tr>
+                <tr><td>Paso: P(k) ⟹ P(k+1)</td><td>Preservación: I ∧ guarda ⟹ I tras una iteración</td></tr>
+                <tr><td>Conclusión: P(n) verdadero</td><td>Postcondición: I ∧ ¬guarda ⟹ Q</td></tr>
+              </table>
+            </div>
+            <p class="answer-text">En el coloreo, el invariante I2 (colores-usados ≤ Δ+1) <em>es</em> la hipótesis inductiva de la demostración clásica de χ(G) ≤ Δ+1. La verificación formal hace explícito lo que la inducción clásica hace implícitamente sobre el estado del algoritmo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== RÚBRICA ===================== -->
+    <section id="rubrica" class="section">
+      <div class="section-header">
+        <div class="section-num blue">📊</div>
+        <h2>Rúbrica — Cómo Sacar Nota Máxima</h2>
+      </div>
+      <div class="callout tip"><span class="callout-icon">🏆</span><span>Para <strong>Excelente (9–10)</strong> en la rúbrica específica, debes dominar estos 5 criterios. Aquí está la guía de lo que el profesor evalúa.</span></div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Criterio</th><th>Para Excelente (9–10)</th><th>Lo que debes saber decir</th></tr>
+          <tr><td>Comprensión Lógica de Hoare</td><td>Explica perfectamente precondiciones, postcondiciones e invariantes; relación con inducción</td><td>"{P} S {Q}" = garantía de correctitud; I0-I3 son la hipótesis inductiva del bucle</td></tr>
+          <tr><td>Análisis de Invariantes</td><td>Identifica y explica todos los invariantes, demuestra su preservación rigurosamente</td><td>Saber demostrar I0-I3 en la inicialización Y en el paso inductivo</td></tr>
+          <tr><td>Verificación de Correctitud</td><td>Demuestra completa y rigurosamente la terna de Hoare, cubre todos los casos</td><td>Caso color existente vs. caso nuevo color; ambos preservan I0-I3</td></tr>
+          <tr><td>Análisis de Terminación</td><td>Identifica correctamente la cota y demuestra terminación rigurosamente</td><td>Las 4 cotas de los 4 bucles; todos decrecen estrictamente</td></tr>
+          <tr><td>Ejemplificación y Casos</td><td>Usa ejemplos claros y relevantes, explica casos borde, aplicaciones prácticas</td><td>Trazar el grafo ejemplo, explicar χ=Δ+1 vs χ&lt;Δ+1, aplicaciones reales</td></tr>
+        </table>
+      </div>
+      <div class="tag-row">
+        <span class="tag blue">Dominio del Tema /5</span>
+        <span class="tag green">Estructura Lógica /5</span>
+        <span class="tag yellow">Claridad /5</span>
+        <span class="tag purple">Recursos Visuales /5</span>
+        <span class="tag red">Manejo de Preguntas /5</span>
+      </div>
+      <div class="callout warn" style="margin-top:1rem"><span class="callout-icon">⚡</span><span><strong>Tip para preguntas difíciles:</strong> Si no sabes la respuesta exacta, explica la <em>estructura</em> de la respuesta ("esto se demuestra usando el invariante I2, que dice…") y muestra que entiendes el razonamiento aunque no recuerdes el detalle específico.</span></div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// Toggle card
+function toggleCard(id) {
+  const card = document.getElementById(id);
+  card.classList.toggle('open');
+  updateCounters();
+  updateProgress();
+}
+function expandAll() {
+  document.querySelectorAll('.qa-card').forEach(c => c.classList.add('open'));
+  updateCounters(); updateProgress();
+}
+function updateCounters() {
+  const open = document.querySelectorAll('.qa-card.open').length;
+  const total = document.querySelectorAll('.qa-card').length;
+  document.getElementById('openCount').textContent = open;
+  document.getElementById('totalCount').textContent = total;
+}
+function updateProgress() {
+  const open = document.querySelectorAll('.qa-card.open').length;
+  const total = document.querySelectorAll('.qa-card').length;
+  document.getElementById('progressBar').style.width = (open/total*100) + '%';
+}
+// Nav
+function activateNav(el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+}
+// Intersection observer for nav
+const sections = document.querySelectorAll('.section');
+const navLinks = document.querySelectorAll('.nav-item[href]');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      navLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => observer.observe(s));
+// Theme toggle
+(function(){
+  const t = document.querySelector('[data-theme-toggle]');
+  const r = document.documentElement;
+  let d = r.getAttribute('data-theme') || 'dark';
+  t && t.addEventListener('click', () => {
+    d = d === 'dark' ? 'light' : 'dark';
+    r.setAttribute('data-theme', d);
+    t.innerHTML = d === 'dark'
+      ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+      : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>';
+  });
+})();
+// Init counters
+updateCounters();
+</script>
+</body>
+</html>
